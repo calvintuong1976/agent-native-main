@@ -1,0 +1,50 @@
+node_modules
+dist
+.superpowers
+docs/superpowers
+.DS_Store
+
+/*.png
+
+# Playwright MCP logs
+.playwright-mcp/
+
+# Screenshot artifacts from design iterations
+packages/docs/*.png
+
+# Copied at publish time via prepack
+packages/core/README.md
+
+# Internal notes
+RAMBLINGS.md
+FUSION-APPS.md
+node-compile-cache/
+
+# Application state data files (ephemeral, may contain secrets)
+**/application-state/*.json
+
+# SQLite databases (local data, never commit)
+**/data/*.db
+**/data/*.db-journal
+**/data/*.db-wal
+**/data/*.db-shm
+
+# React Router generated types
+.react-router/
+
+# Build output
+build/
+
+# Ralph Loop runtime state
+ralph-loop.local.md
+.builder/plans/
+
+# Local Netlify folder
+.netlify
+
+# Wrangler local state
+.wrangler
+.claude/scheduled_tasks.lock
+
+# Shell `script` command log artifacts
+db-exec

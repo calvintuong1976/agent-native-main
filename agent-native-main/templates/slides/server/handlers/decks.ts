@@ -1,0 +1,172 @@
+import {
+  defineEventHandler,
+  readBody,
+  getRouterParam,
+  setResponseStatus,
+  createEventStream,
+} from "h3";
+import { eq, desc } from "drizzle-orm";
+import { getDb, schema } from "../db";
+
+// --- SSE for change notifications ---
+type SSEPush = (data: string) => void;
+const sseClients = new Set<SSEPush>();
+
+function notifyClients(deckId: string) {
+  const message = JSON.stringify({ type: "deck-changed", deckId });
+  for (const push of sseClients) {
+    try {
+      push(message);
+    } catch {
+      sseClients.delete(push);
+    }
+  }
+}
+
+// SSE endpoint — client subscribes for real-time change notifications
+export const deckEvents = defineEventHandler((event) => {
+  const eventStream = createEventStream(event);
+
+  // Send initial connected event
+  eventStream.push(JSON.stringify({ type: "connected" }));
+
+  // Register this client's push function
+  const push: SSEPush = (data: string) => {
+    eventStream.push(data);
+  };
+  sseClients.add(push);
+
+  eventStream.onClosed(() => {
+    sseClients.delete(push);
+  });
+
+  return eventStream.send();
+});
+
+// GET /api/decks — list all decks
+export const listDecks = defineEventHandler(async (_event) => {
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(schema.decks)
+    .orderBy(desc(schema.decks.updatedAt));
+
+  return rows.map((row) => {
+    const deck = JSON.parse(row.data);
+    return { ...deck, id: row.id, title: row.title };
+  });
+});
+
+// GET /api/decks/:id — get a specific deck
+export const getDeck = defineEventHandler(async (event) => {
+  const id = getRouterParam(event, "id");
+  if (!id) {
+    setResponseStatus(event, 400);
+    return { error: "Deck id is required" };
+  }
+
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(schema.decks)
+    .where(eq(schema.decks.id, id))
+    .limit(1);
+
+  if (rows.length > 0) {
+    const deck = JSON.parse(rows[0].data);
+    return { ...deck, id: rows[0].id, title: rows[0].title };
+  }
+
+  setResponseStatus(event, 404);
+  return { error: "Deck not found" };
+});
+
+// PUT /api/decks/:id — create or update a deck
+export const updateDeck = defineEventHandler(async (event) => {
+  const id = getRouterParam(event, "id");
+  if (!id) {
+    setResponseStatus(event, 400);
+    return { error: "Deck id is required" };
+  }
+  const deck = await readBody(event);
+
+  if (!deck || typeof deck !== "object") {
+    setResponseStatus(event, 400);
+    return { error: "Invalid deck data" };
+  }
+
+  deck.id = id;
+  deck.updatedAt = new Date().toISOString();
+
+  const db = getDb();
+  const title = deck.title || "Untitled";
+  const now = new Date().toISOString();
+
+  await db
+    .insert(schema.decks)
+    .values({
+      id,
+      title,
+      data: JSON.stringify(deck),
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: schema.decks.id,
+      set: {
+        title,
+        data: JSON.stringify(deck),
+        updatedAt: now,
+      },
+    });
+
+  return deck;
+});
+
+// POST /api/decks — create a new deck
+export const createDeck = defineEventHandler(async (event) => {
+  const deck = await readBody(event);
+
+  if (!deck || !deck.id) {
+    setResponseStatus(event, 400);
+    return { error: "Deck must have an id" };
+  }
+
+  deck.createdAt = deck.createdAt || new Date().toISOString();
+  deck.updatedAt = new Date().toISOString();
+
+  const db = getDb();
+  const now = new Date().toISOString();
+
+  await db.insert(schema.decks).values({
+    id: deck.id,
+    title: deck.title || "Untitled",
+    data: JSON.stringify(deck),
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  setResponseStatus(event, 201);
+  return deck;
+});
+
+// DELETE /api/decks/:id — delete a deck
+export const deleteDeck = defineEventHandler(async (event) => {
+  const id = getRouterParam(event, "id");
+  if (!id) {
+    setResponseStatus(event, 400);
+    return { error: "Deck id is required" };
+  }
+
+  const db = getDb();
+  const result = await db
+    .delete(schema.decks)
+    .where(eq(schema.decks.id, id))
+    .returning();
+
+  if (result.length > 0) {
+    return { success: true };
+  } else {
+    setResponseStatus(event, 404);
+    return { error: "Deck not found" };
+  }
+});

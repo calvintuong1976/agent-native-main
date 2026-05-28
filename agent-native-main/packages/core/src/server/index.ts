@@ -1,0 +1,108 @@
+export {
+  createServer,
+  upsertEnvFile,
+  type CreateServerOptions,
+  type EnvKeyConfig,
+} from "./create-server.js";
+export {
+  createFileWatcher,
+  createSSEHandler,
+  type FileWatcherOptions,
+  type SSEHandlerOptions,
+} from "./sse.js";
+export {
+  mountAuthMiddleware,
+  autoMountAuth,
+  getSession,
+  addSession,
+  removeSession,
+  getSessionEmail,
+  type AuthSession,
+  type AuthOptions,
+} from "./auth.js";
+export { requireEnvKey, type MissingKeyResponse } from "./missing-key.js";
+export { verifyCaptcha, type CaptchaVerifyResult } from "./captcha.js";
+export {
+  createProductionAgentHandler,
+  type ScriptEntry,
+  type ProductionAgentOptions,
+  type ScriptTool,
+  type AgentMessage,
+  type AgentChatRequest,
+  type AgentChatEvent,
+  type AgentChatReference,
+  type MentionProvider,
+  type MentionProviderItem,
+} from "../agent/index.js";
+export { createDevScriptRegistry } from "../scripts/dev/index.js";
+
+export {
+  getDefaultSSEEmitters,
+  setDefaultSyncResult,
+  createDefaultSSEHandler,
+  createDefaultPollHandler,
+  defaultSyncStatusHandler,
+} from "./default-watcher.js";
+export {
+  createPollHandler,
+  recordChange,
+  getVersion,
+  getChangesSince,
+} from "./poll.js";
+export { createAuthPlugin, defaultAuthPlugin } from "./auth-plugin.js";
+export {
+  createGoogleAuthPlugin,
+  type GoogleAuthPluginOptions,
+} from "./google-auth-plugin.js";
+export {
+  createAgentChatPlugin,
+  defaultAgentChatPlugin,
+  type AgentChatPluginOptions,
+} from "./agent-chat-plugin.js";
+export {
+  createThread,
+  getThread,
+  listThreads,
+  updateThreadData,
+  deleteThread,
+  type ChatThread,
+  type ChatThreadSummary,
+} from "../chat-threads/store.js";
+export {
+  createFileSyncPlugin,
+  defaultFileSyncPlugin,
+} from "./file-sync-plugin.js";
+export {
+  createResourcesPlugin,
+  defaultResourcesPlugin,
+} from "./resources-plugin.js";
+export {
+  createTerminalPlugin,
+  defaultTerminalPlugin,
+  type TerminalPluginOptions,
+} from "../terminal/terminal-plugin.js";
+
+export { wrapWithAnalytics } from "./analytics.js";
+
+export {
+  isElectron,
+  isMobile,
+  getOrigin,
+  encodeOAuthState,
+  decodeOAuthState,
+  resolveOAuthOwner,
+  createOAuthSession,
+  oauthCallbackResponse,
+  oauthErrorPage,
+  type OAuthStatePayload,
+  type OAuthOwnerResult,
+  type OAuthSessionResult,
+} from "./google-oauth.js";
+
+// Nitro plugin helper — re-exported so templates don't need nitro as a direct dependency.
+// defineNitroPlugin is an identity function; this typed wrapper lets templates use it
+// without resolving `nitro/runtime` (which requires Nitro's virtual modules at runtime).
+type NitroPluginDef = (nitroApp: any) => void | Promise<void>;
+export function defineNitroPlugin(def: NitroPluginDef): NitroPluginDef {
+  return def;
+}

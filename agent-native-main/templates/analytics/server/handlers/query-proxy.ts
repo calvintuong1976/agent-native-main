@@ -1,0 +1,24 @@
+import { defineEventHandler, readBody, setResponseStatus } from "h3";
+import { requireEnvKey } from "@agent-native/core/server";
+import { runQuery } from "../lib/bigquery";
+
+export const handleQuery = defineEventHandler(async (event) => {
+  const missing = requireEnvKey(event, "BIGQUERY_PROJECT_ID", "BigQuery");
+  if (missing) return missing;
+  const { query } = await readBody(event);
+
+  if (!query || typeof query !== "string") {
+    setResponseStatus(event, 400);
+    return { error: "Missing or invalid query" };
+  }
+
+  try {
+    const result = await runQuery(query);
+    return result;
+  } catch (error: any) {
+    const message = error?.message || String(error);
+    console.error("BigQuery error:", message);
+    setResponseStatus(event, 400);
+    return { error: message };
+  }
+});
